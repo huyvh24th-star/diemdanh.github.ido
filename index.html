@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAT Faucet</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .box {
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            width: 350px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        h2 { margin-bottom: 20px; }
+
+        #wallet {
+            background: #334155;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #22c55e;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #16a34a; }
+        button:disabled { background: #64748b; cursor: not-allowed; }
+        
+        .claim-btn { background: #3b82f6; }
+        .claim-btn:hover { background: #2563eb; }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2>CAT Faucet</h2>
+    <p id="wallet">Wallet: Not connected</p>
+
+    <button id="btnConnect" onclick="connect()">Connect Wallet</button>
+    <button id="btnClaim" class="claim-btn" onclick="claim()">Claim 0.1 CAT</button>
+</div>
+
+<script>
+    let provider;
+    let signer;
+
+    const contractAddress = "0xB0154b78085EA8E73134E84231B1E12b3576aBE0";
+    const abi = ["function claim() public"];
+
+    async function connect() {
+        if (typeof window.ethereum !== "undefined") {
+            try {
+                // Yêu cầu kết nối ví
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+                
+                const address = await signer.getAddress();
+                
+                // Hiển thị ví đã rút gọn
+                document.getElementById("wallet").innerText = 
+                    "Wallet: " + address.slice(0, 6) + "..." + address.slice(-4);
+                
+                document.getElementById("btnConnect").innerText = "Connected ✅";
+                console.log("Connected to:", address);
+            } catch (error) {
+                console.error(error);
+                alert("Bạn đã từ chối kết nối!");
+            }
+        } else {
+            alert("Vui lòng cài đặt MetaMask hoặc mở trang này trong trình duyệt của ví!");
+        }
+    }
+
+    async function claim() {
+        if (!signer) {
+            alert("Vui lòng bấm 'Connect Wallet' trước!");
+            return;
+        }
+
+        const btn = document.getElementById("btnClaim");
+        const contract = new ethers.Contract(contractAddress, abi, signer);
+
+        try {
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+            const tx = await contract.claim();
+            alert("Giao dịch đã gửi! Đang chờ xác nhận...");
+            
+            await tx.wait();
+            alert("Nhận CAT thành công! 🎉");
+
+        } catch (e) {
+            console.error(e);
+            // Bắt lỗi cụ thể hơn nếu có thể
+            alert("Lỗi: Có thể bạn đã nhận trong vòng 24h qua hoặc ví hết CAT.");
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Claim 0.1 CAT";
+        }
+    }
+</script>
+
+</body>
+</html>
